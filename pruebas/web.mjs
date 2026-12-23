@@ -2,25 +2,13 @@
 // Uso: npm run build:web && npm run test:web      (FOTOS=carpeta guarda capturas)
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
-import { extname, join, normalize } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { diarioAntiguo } from './ayuda.mjs'
+import { servirDocs } from './docs.mjs'
 
-const DOCS = fileURLToPath(new URL('../docs', import.meta.url)), SUB = '/LAST-DANCE/', FOTOS = process.env.FOTOS
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }
-const servidor = createServer((q, r) => {
-  const ruta = normalize(new URL(q.url, 'http://x').pathname)
-  try {
-    if (!ruta.startsWith(SUB)) throw 0
-    const f = ruta.slice(SUB.length) || 'index.html'
-    const d = readFileSync(join(DOCS, f))
-    r.writeHead(200, { 'content-type': TIPOS[extname(f)] ?? 'application/octet-stream' }).end(d)
-  } catch { r.writeHead(404).end() }
-})
-await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok))
-const URL_APP = `http://127.0.0.1:${servidor.address().port}${SUB}`
+const FOTOS = process.env.FOTOS
+const { url: URL_APP, cerrar } = await servirDocs()
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const navegador = await chromium.launch(), errores = [], fuera = [], rotos = []
@@ -32,7 +20,7 @@ const movil = async (opciones = {}) => {
   c.on('response', (r) => r.status() >= 400 && rotos.push(r.url()))
   const p = await c.newPage()
   p.setDefaultTimeout(7000)
-  await p.goto(URL_APP); await p.locator('.principal').waitFor()
+  await p.goto(URL_APP); await p.getByRole('button', { name: /Usar sin cuenta/ }).click(); await p.locator('.principal').waitFor()
   return { c, p }
 }
 const foto = async (p, n) => { if (FOTOS) await p.screenshot({ path: join(FOTOS, 'web-' + n + '.png') }) }
@@ -100,7 +88,7 @@ await paso('restaura la copia en un móvil nuevo', async () => {
 })
 await paso('si se pierde uno de los dos almacenes del navegador, se recupera del otro', async () => {
   const antes = (await enDisco(p)).length
-  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.locator('.sync.guardado').waitFor()
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.getByRole('button', { name: /Usar sin cuenta/ }).click(); await p.locator('.sync.guardado').waitFor()
   assert.equal((await enDisco(p)).length, antes)
   await p.evaluate(() => new Promise((ok, mal) => { const r = indexedDB.deleteDatabase('zancada'); r.onsuccess = ok; r.onerror = mal }))
   await p.reload(); await p.locator('.sync.guardado').waitFor()
@@ -114,5 +102,5 @@ await paso('no envía nada fuera, no falta ningún archivo y no hay errores', as
   assert.deepEqual([fuera, rotos, errores], [[], [], []])
 })
 if (FOTOS && !fallos) { const o = await movil({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false }); await foto(o.p, 'escritorio'); await o.c.close() }
-await navegador.close(); servidor.close()
+await navegador.close(); cerrar()
 process.exit(fallos ? 1 : 0)

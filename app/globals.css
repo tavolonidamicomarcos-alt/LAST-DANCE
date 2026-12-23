@@ -176,3 +176,4 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:9px 6px
 @media(min-width:640px){.hoja{inset:0;margin:auto;height:fit-content;border-radius:22px}.principal{background:var(--papel) url(/pista.svg) no-repeat right bottom;background-size:46% auto}.principal>*{max-width:52%}:root[data-tema=oscuro] .principal{background-image:none}}
 @media(min-width:640px) and (prefers-color-scheme:dark){:root:not([data-tema=claro]) .principal{background-image:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.acceso{max-width:460px}.acceso section{display:grid;gap:14px}

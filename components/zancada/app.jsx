@@ -1,7 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import { CalendarDays, ChartNoAxesCombined, CircleCheck, ClipboardList, CloudOff, House, Menu as MenuIcono, RefreshCw, TriangleAlert, X } from 'lucide-react'
-import { arrancar, cerrarAviso, elAlmacen, enlace, esLocal, useAviso, useFoto, useRuta, vigilarRuta } from './contexto'
+import { arrancar, cerrarAviso, elAlmacen, enlace, esWeb, laNube, useAviso, useFoto, useRuta, vigilarRuta } from './contexto'
 import { Calendario } from './calendario'
 import { Choques } from './choques'
 import { GestionarEjercicios } from './ejercicios'
@@ -46,7 +46,7 @@ export default function App() {
   const tema = foto.estado?.ajustes.tema ?? 'auto'
   useEffect(() => { const a = arrancar(), b = vigilarRuta(); return () => { a(); b() } }, [])
   useEffect(() => { 
-    if (esLocal() || process.env.NODE_ENV !== 'production' || !navigator.serviceWorker) return
+    if (esWeb() || process.env.NODE_ENV !== 'production' || !navigator.serviceWorker) return
     navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then((reg) => {
       const archivos = performance.getEntriesByType('resource').map((x) => new URL(x.name)).filter((u) => u.origin === location.origin && u.pathname.startsWith('/_next/static/')).map((u) => u.pathname)
       reg.active?.postMessage({ archivos: ['/', '/favicon.svg', ...archivos] })
@@ -73,9 +73,9 @@ export default function App() {
     <header><div className="ancho-max"><a className="marca-app" href={enlace('hoy')}><svg width="30" height="26" viewBox="0 0 37 32" fill="currentColor" aria-hidden="true"><path d="M1 28 16 4h8L9 28Zm12 0L28 4h8L21 28Zm12 0 6-10 5 10Z" /></svg>Zancada</a><Guardado foto={foto} /></div></header>
     <main id="contenido" tabIndex={-1} className="ancho-max">
       {foto.sinDisco && <p className="franja error" role="alert"><TriangleAlert />Este navegador no deja guardar en el dispositivo. No cierres la página hasta ver «Guardado».</p>}
-      {foto.sync === 'error' && <div className="franja error" role="alert"><TriangleAlert /><span>{foto.error}</span><button onClick={() => elAlmacen().reintentar()}>Reintentar</button>{foto.rechazado && <button onClick={() => { if (window.confirm('¿Descartar el cambio que no se puede guardar? Se perderá.')) elAlmacen().descartarRechazado() }}>Descartar cambio</button>}</div>}
+      {foto.sync === 'error' && <div className="franja error" role="alert"><TriangleAlert /><span>{foto.caducada && laNube() ? 'La sesión ha caducado. Lo pendiente sigue en este dispositivo.' : foto.error}</span>{foto.caducada && laNube() ? <button onClick={laNube().entrar}>Volver a entrar</button> : <button onClick={() => (foto.listo ? elAlmacen().reintentar() : elAlmacen().refrescar())}>Reintentar</button>}{foto.rechazado && <button onClick={() => { if (window.confirm('¿Descartar el cambio que no se puede guardar? Se perderá.')) elAlmacen().descartarRechazado() }}>Descartar cambio</button>}</div>}
       {foto.listo && <Choques />}
-      {foto.listo && esLocal() && ruta[0] === 'hoy' && <AvisosLocales />}
+      {foto.listo && esWeb() && ruta[0] === 'hoy' && <AvisosLocales />}
       {foto.listo ? <Pantalla ruta={ruta} /> : <p className="cargando" role="status">{foto.sync === 'sin-conexion' ? 'Sin conexión. Conéctate una primera vez para cargar tu diario en este dispositivo.' : foto.sync === 'error' ? 'No se pudo cargar tu diario.' : 'Cargando tu diario…'}</p>}
     </main>
     <Aviso />

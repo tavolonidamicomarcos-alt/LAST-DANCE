@@ -15,12 +15,14 @@
     "db:generate": "drizzle-kit generate",
     "test": "node --no-warnings=ExperimentalWarning --test \"pruebas/*.test.mjs\"",
     "test:navegador": "node --no-warnings=ExperimentalWarning pruebas/navegador.mjs",
-    "test:web": "node pruebas/web.mjs"
+    "test:web": "node pruebas/web.mjs",
+    "test:nube": "node pruebas/nube.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
     "@hookform/resolvers": "^5.7.1",
     "@shadcn/react": "^0.3.0",
+    "@supabase/auth-js": "2.119.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "^1.1.1",
@@ -46,6 +48,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
     "@cloudflare/workers-types": "4.20260515.1",
+    "@electric-sql/pglite": "0.6.4",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",

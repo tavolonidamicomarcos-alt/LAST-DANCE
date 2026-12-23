@@ -4,13 +4,18 @@ import { Almacen } from '@/lib/zancada/almacen-cliente.mjs'
 
 // ---------- Almacén único de la pestaña ----------
 let almacen, opciones = {}
-/** Se llama antes de pintar. `local`: sin servidor, todo en el dispositivo. */
+/** Se llama antes de pintar. `local`: todo en el dispositivo. `nube`: cuenta con la que se sincroniza. */
 export const configurar = (o) => { opciones = o }
 export const esLocal = () => !!opciones.local
+/** Abre la pantalla de acceso desde el modo sin cuenta. */
+export const laEntrada = () => opciones.entrar ?? null
+export const laNube = () => opciones.nube ?? null
+/** Versión estática, sin el servidor de Sites. */
+export const esWeb = () => esLocal() || !!opciones.nube
 export function elAlmacen() {
   if (!almacen) {
-    let local = null
-    try { local = window.localStorage } catch {}
+    let local = opciones.disco ?? null
+    if (!opciones.disco) try { local = window.localStorage } catch {}
     almacen = new Almacen({ local, pedir: opciones.pedir ?? ((...a) => fetch(...a)), espera: opciones.espera, bloqueo: navigator.locks ?? null })
   }
   return almacen
@@ -25,7 +30,8 @@ export function arrancar() {
   const oculta = () => { if (document.visibilityState === 'hidden') a.sincronizar({ salida: true }); else a.refrescar().then(() => a.sincronizar()) }
   const vuelve = () => a.refrescar().then(() => a.sincronizar())
   const seVa = () => { if (esLocal()) return; a.sync = 'sin-conexion'; a.avisar() }
-  const otra = (e) => { if (e.key === null || e.key.startsWith('zancada:')) a.otraPestana(e.key) }
+  const pre = opciones.prefijo ?? ''
+  const otra = (e) => { if (e.key === null || e.key.startsWith(pre + 'zancada:')) a.otraPestana(e.key && e.key.slice(pre.length)) }
   const salir = () => a.sincronizar({ salida: true })
   document.addEventListener('visibilitychange', oculta)
   window.addEventListener('online', vuelve)
@@ -33,7 +39,9 @@ export function arrancar() {
   window.addEventListener('storage', otra)
   window.addEventListener('pagehide', salir)
   a.iniciar()
+  const parar = opciones.alArrancar?.(a)
   return () => {
+    parar?.()
     document.removeEventListener('visibilitychange', oculta)
     window.removeEventListener('online', vuelve)
     window.removeEventListener('offline', seVa)
