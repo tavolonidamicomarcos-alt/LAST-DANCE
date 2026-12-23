@@ -3,12 +3,15 @@ import { useCallback, useState, useSyncExternalStore } from 'react'
 import { Almacen } from '@/lib/zancada/almacen-cliente.mjs'
 
 // ---------- Almacén único de la pestaña ----------
-let almacen
+let almacen, opciones = {}
+/** Se llama antes de pintar. `local`: sin servidor, todo en el dispositivo. */
+export const configurar = (o) => { opciones = o }
+export const esLocal = () => !!opciones.local
 export function elAlmacen() {
   if (!almacen) {
     let local = null
     try { local = window.localStorage } catch {}
-    almacen = new Almacen({ local, pedir: (...a) => fetch(...a), bloqueo: navigator.locks ?? null })
+    almacen = new Almacen({ local, pedir: opciones.pedir ?? ((...a) => fetch(...a)), espera: opciones.espera, bloqueo: navigator.locks ?? null })
   }
   return almacen
 }
@@ -21,7 +24,7 @@ export function arrancar() {
   const a = elAlmacen()
   const oculta = () => { if (document.visibilityState === 'hidden') a.sincronizar({ salida: true }); else a.refrescar().then(() => a.sincronizar()) }
   const vuelve = () => a.refrescar().then(() => a.sincronizar())
-  const seVa = () => { a.sync = 'sin-conexion'; a.avisar() }
+  const seVa = () => { if (esLocal()) return; a.sync = 'sin-conexion'; a.avisar() }
   const otra = (e) => { if (e.key === null || e.key.startsWith('zancada:')) a.otraPestana(e.key) }
   const salir = () => a.sincronizar({ salida: true })
   document.addEventListener('visibilitychange', oculta)

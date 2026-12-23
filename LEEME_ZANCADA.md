@@ -1,5 +1,16 @@
 # Zancada · Versión 3
 
+## Versión para GitHub Pages (sin servidor)
+
+`docs/` contiene la aplicación ya compilada. GitHub solo entrega los archivos: el diario se guarda en el dispositivo (IndexedDB) y no se envía a ningún sitio. No hay cuentas ni sincronización entre aparatos; para cambiar de móvil se usa Más → Copia de seguridad.
+
+- **Publicar:** en GitHub, Settings → Pages → Deploy from a branch → rama y carpeta `/docs` → Save.
+- **Regenerar tras un cambio:** `npm run build:web`, comprobar con `npm run test:web` y subir `docs/`.
+- **Datos antiguos:** Más → Copia de seguridad → Importar, con el archivo o pegando el texto de `/api/registro`.
+- **Privacidad:** el código es público si lo es el repositorio. No subas nunca copias de tu diario al repositorio.
+
+El resto de este documento describe la versión con servidor (Sites y D1), que se conserva.
+
 Diario privado de fuerza, carreras, caminatas y pasos, pensado para usarlo con el móvil mientras se entrena. El encargo está en `Mejoras_Zancada.md`. El `README.md` describe la plantilla técnica de origen.
 
 ## Probar en local
