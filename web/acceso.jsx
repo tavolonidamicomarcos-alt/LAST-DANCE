@@ -12,9 +12,9 @@ export function Acceso({ onCerrar }) {
     try { await entrar(usuario, clave); location.reload() } catch (x) { setError(x.message); setOcupado(false) }
   }
   return <><header><div className="ancho-max"><span className="marca-app"><svg width="30" height="26" viewBox="0 0 37 32" fill="currentColor" aria-hidden="true"><path d="M1 28 16 4h8L9 28Zm12 0L28 4h8L21 28Zm12 0 6-10 5 10Z" /></svg>Zancada</span></div></header>
-    <main className="ancho-max acceso"><section><h1>Entra en tu nube</h1><p>Usa el mismo usuario y contraseña que en Último Curso. Tus entrenamientos se guardarán solos.</p>
+    <main className="ancho-max acceso"><section><h1>Entra en tu nube</h1><p>Usa el correo y la contraseña de tu usuario de Zancada. Tus entrenamientos se guardarán solos.</p>
       <form className="pila" onSubmit={enviar}>
-        <label className="campo"><span>Usuario o correo</span><input name="username" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></label>
+        <label className="campo"><span>Correo</span><input name="username" type="email" inputMode="email" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></label>
         <label className="campo"><span>Contraseña</span><input name="password" type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" required /></label>
         {error && <p role="alert">{error}</p>}
         <button className="primario" disabled={ocupado}><Cloud />{ocupado ? 'Entrando…' : 'Entrar'}</button>

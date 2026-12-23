@@ -4,8 +4,10 @@
 
 `docs/` contiene la aplicación ya compilada; GitHub solo entrega los archivos. Hay dos formas de usarla:
 
-- **Con cuenta:** el diario se guarda en el dispositivo y se sube solo a Supabase, en el mismo proyecto y con las mismas cuentas que Último Curso. Funciona sin conexión: lo pendiente se envía al volver.
+- **Con cuenta:** el diario se guarda en el dispositivo y se sube solo a Supabase, en un proyecto exclusivo de Zancada. Funciona sin conexión: lo pendiente se envía al volver.
 - **Sin cuenta:** todo queda en ese dispositivo.
+
+**Cuentas:** se crean en Supabase → Authentication → Users, con «Auto Confirm User». El registro público debe estar desactivado.
 
 **Preparar la nube (una vez):** Supabase → SQL Editor → pegar `nube/zancada.sql` → Run. Crea dos tablas y dos funciones que empiezan por `zancada_`, con acceso por cuenta (RLS); no toca otras tablas. Se puede repetir. Para volver atrás, exporta antes una copia y borra solo esos cuatro objetos. La dirección y la clave pública están en `web/nube-config.js`; nunca pongas ahí una clave secreta.
 

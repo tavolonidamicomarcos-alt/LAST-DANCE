@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { DOMINIO, URL_NUBE } from '../web/nube-config.js'
+import { URL_NUBE } from '../web/nube-config.js'
 import { diarioAntiguo } from './ayuda.mjs'
 import { servirDocs } from './docs.mjs'
 import { ANA, base, BETO, rpc, SQL } from './supabase.mjs'
 
 const FOTOS = process.env.FOTOS, { url: APP, cerrar } = await servirDocs()
 const db = await base({ preparada: false })
-const CUENTAS = { ['ana@' + DOMINIO]: [ANA, 'clave-de-ana'], ['beto@' + DOMINIO]: [BETO, 'clave-de-beto'] }
+const CUENTAS = { 'ana@example.com': [ANA, 'clave-de-ana'], 'beto@example.com': [BETO, 'clave-de-beto'] }
 let caducar = false, dura = 3600, caida = false, renovadas = 0
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64url')
 const sesion = (uid) => { const exp = Math.floor(Date.now() / 1000) + dura; return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: uid, exp })}.x`, refresh_token: 'r-' + uid, token_type: 'bearer', expires_in: dura, expires_at: exp, user: { id: uid, aud: 'authenticated', email: 'x' } } }
@@ -42,7 +42,7 @@ const foto = async (p, n) => { if (FOTOS) await p.screenshot({ path: join(FOTOS,
 const ir = (p, r) => p.evaluate((x) => { location.hash = '#/' + x }, r)
 const ver = (p, t) => p.getByText(t).first().waitFor()
 const listo = async (p) => { await p.waitForTimeout(900); await p.locator('.sync.guardado').waitFor() }
-const entrar = async (p, u, c) => { await p.getByLabel('Usuario o correo').fill(u); await p.getByLabel('Contraseña').fill(c); await p.getByRole('button', { name: 'Entrar' }).click() }
+const entrar = async (p, u, c) => { await p.getByLabel('Correo').fill(u); await p.getByLabel('Contraseña').fill(c); await p.getByRole('button', { name: 'Entrar' }).click() }
 const vivas = async (quien, tipo) => (await rpc(db, quien, 'zancada_leer'))[1].fichas.filter((f) => !f.borrada && (!tipo || f.tipo === tipo))
 const volverAVer = (p) => p.evaluate(() => window.dispatchEvent(new Event('online')))
 let fallos = 0
@@ -57,19 +57,19 @@ await paso('usa la aplicación sin cuenta y apunta algo', async () => {
 })
 await paso('contraseña mala y nube sin preparar se explican sin romper nada', async () => {
   await ir(a.p, 'mas'); await a.p.getByRole('button', { name: 'Guardar en la nube' }).click()
-  await entrar(a.p, 'ana', 'mala'); await ver(a.p, 'Usuario o contraseña incorrectos')
-  await entrar(a.p, 'Ana ', 'clave-de-ana'); await ver(a.p, 'falta un paso')
+  await entrar(a.p, 'ana@example.com', 'mala'); await ver(a.p, 'Correo o contraseña incorrectos')
+  await entrar(a.p, 'Ana@example.com', 'clave-de-ana'); await ver(a.p, 'falta un paso')
   await a.p.reload(); await a.p.getByText('Guardado', { exact: true }).first().waitFor()
   await db.exec(SQL)
 })
 await paso('al entrar, lo que había en el móvil sube solo', async () => {
   await ir(a.p, 'mas'); await a.p.getByRole('button', { name: 'Guardar en la nube' }).click()
-  await entrar(a.p, 'ana', 'clave-de-ana'); await listo(a.p); await ver(a.p, 'Tu nube'); await foto(a.p, 'mas')
+  await entrar(a.p, 'ana@example.com', 'clave-de-ana'); await listo(a.p); await ver(a.p, 'Tu nube'); await foto(a.p, 'mas')
   assert.deepEqual([(await vivas(ANA, 'sesion')).length, (await vivas(ANA, 'cardio')).length, (await vivas(ANA, 'pasos')).length], [2, 2, 2])
   await a.p.waitForFunction(() => localStorage.getItem('zancada:subido'))
 })
 await paso('aparece en un segundo móvil, y los cambios van y vienen', async () => {
-  b = await movil(); await entrar(b.p, 'ana', 'clave-de-ana'); await b.p.locator('.principal').waitFor(); await ver(b.p, 'Último entrenamiento')
+  b = await movil(); await entrar(b.p, 'ana@example.com', 'clave-de-ana'); await b.p.locator('.principal').waitFor(); await ver(b.p, 'Último entrenamiento')
   await ir(b.p, 'mas/objetivos'); await b.p.getByLabel(/Pasos al día/).fill('7000'); await b.p.keyboard.press('Tab'); await listo(b.p)
   await ir(a.p, 'mas/objetivos'); await volverAVer(a.p); await a.p.waitForFunction(() => /7\.?000/.test([...document.querySelectorAll('input')].map((x) => x.value).join()))
 })
@@ -102,7 +102,7 @@ await paso('cerrar sesión limpia el móvil y otra cuenta no ve ni recibe nada',
   await ir(a.p, 'mas'); await a.p.getByRole('button', { name: 'Cerrar sesión' }).click(); await a.p.locator('dialog[open]').getByRole('button', { name: 'Cerrar sesión' }).click()
   await ver(a.p, 'Entra en tu nube'); assert.equal(await a.p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('nube:')).length), 0)
   assert.equal(await a.p.getByRole('button', { name: /Usar sin cuenta/ }).count(), 0)
-  await entrar(a.p, 'beto', 'clave-de-beto'); await ver(a.p, 'Tu nube'); await listo(a.p); await ir(a.p, 'hoy'); await ver(a.p, 'Tu primer entrenamiento')
+  await entrar(a.p, 'beto@example.com', 'clave-de-beto'); await ver(a.p, 'Tu nube'); await listo(a.p); await ir(a.p, 'hoy'); await ver(a.p, 'Tu primer entrenamiento')
   assert.equal((await vivas(BETO)).length, 0); assert.equal((await vivas(ANA, 'sesion')).length, 3)
 })
 await paso('solo habla con tu nube y no hay errores', async () => assert.deepEqual([fuera, errores], [[], []]))

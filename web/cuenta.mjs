@@ -5,7 +5,7 @@ import { Almacen } from '@/lib/zancada/almacen-cliente.mjs'
 import { analizar, exportar } from '@/lib/zancada/copia.mjs'
 import { iguales } from '@/lib/zancada/fusion.mjs'
 import { apartado, crearNube, FALTA_SQL } from '@/lib/zancada/nube.mjs'
-import { CLAVE_NUBE, DOMINIO, URL_NUBE } from './nube-config.js'
+import { CLAVE_NUBE, URL_NUBE } from './nube-config.js'
 
 const CUENTA = 'zancada:cuenta', SUBIDO = 'zancada:subido', SIN = 'zancada:sin-cuenta'
 let disco = null
@@ -31,13 +31,10 @@ export const pedirNube = crearNube({ url: URL_NUBE, clave: CLAVE_NUBE, sesion })
 
 /** Entra y comprueba que la nube responde antes de cambiar nada en el dispositivo. */
 export async function entrar(nombre, contrasena) {
-  const escrito = nombre.trim().toLowerCase(), previa = cuenta()
-  // Las mismas reglas que Último Curso.
-  const usuario = escrito.includes('@') ? escrito : escrito.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9._-]+/g, '.').replace(/^[._-]+|[._-]+$/g, '').slice(0, 32)
-  const email = usuario.includes('@') ? usuario : usuario + '@' + DOMINIO
+  const email = nombre.trim().toLowerCase(), previa = cuenta()
   const { data, error } = await auth.signInWithPassword({ email, password: contrasena })
-  if (error) throw Error(deRed(error) ? 'No hay conexión con la nube. Inténtalo de nuevo.' : error.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : 'Usuario o contraseña incorrectos.')
-  poner(CUENTA, { id: data.user.id, usuario })
+  if (error) throw Error(deRed(error) ? 'No hay conexión con la nube. Inténtalo de nuevo.' : error.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : error.code === 'email_not_confirmed' ? 'Falta confirmar tu usuario en Supabase.' : 'Correo o contraseña incorrectos.')
+  poner(CUENTA, { id: data.user.id, usuario: email })
   const mal = async (t) => { poner(CUENTA, previa); if (!previa) await auth.signOut({ scope: 'local' }).catch(() => {}); throw Error(t) }
   let r
   try { r = await pedirNube('') } catch { return mal('No hay conexión con la nube. Inténtalo de nuevo.') }
