@@ -8,6 +8,13 @@
       "when": 1797931798418,
       "tag": "0000_lucky_rattler",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798029986388,
+      "tag": "0001_fichas_independientes",
+      "breakpoints": true
     }
   ]
 }
