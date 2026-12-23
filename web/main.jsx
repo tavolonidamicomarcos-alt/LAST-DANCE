@@ -22,8 +22,23 @@ function Raiz() {
   useEffect(() => { const f = () => setAcceso(true); window.addEventListener('zancada-acceso', f); return () => window.removeEventListener('zancada-acceso', f) }, [])
   return acceso ? <Acceso onCerrar={c || sinCuenta() ? () => setAcceso(false) : undefined} /> : <App />
 }
+/**
+ * Pasa a la versión nueva sin que haya que cerrar la aplicación: en cuanto llega si aún no se ha tocado nada,
+ * o al dejar la aplicación en segundo plano. Nunca recarga mientras se está usando.
+ */
+function actualizarSola(sw) {
+  const habia = !!sw.controller
+  let tocada = false, espera = false
+  const tocar = () => { tocada = true }
+  for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, tocar, { once: true, capture: true })
+  sw.addEventListener('controllerchange', () => { if (!habia || espera) return; espera = true; if (!tocada || document.hidden) location.reload() })
+  const registro = sw.register('./sw.js', { updateViaCache: 'none' }).catch(() => null)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (espera) location.reload() } else registro.then((r) => r?.update()).catch(() => {})
+  })
+}
 createRoot(document.getElementById('raiz')).render(<Raiz />)
 
-if (import.meta.env.PROD) navigator.serviceWorker?.register('./sw.js').catch(() => {})
+if (import.meta.env.PROD && navigator.serviceWorker) actualizarSola(navigator.serviceWorker)
 // Pide al navegador que no borre lo guardado si falta espacio.
 navigator.storage?.persist?.().catch(() => {})
