@@ -5,7 +5,7 @@ import { rutinaPrevista, sesionActiva } from '@/lib/zancada/acciones.mjs'
 import { planCardio } from '@/lib/zancada/cardio.mjs'
 import { DIAS, diaSemana, fechaCorta, fechaLarga, hora, hoy, lunes, num, plural, reloj, sumarDias } from '@/lib/zancada/fechas.mjs'
 import { resumen } from '@/lib/zancada/fuerza.mjs'
-import { enlace, ir, useDiario } from './contexto'
+import { enlace, ir, useDiario, useRecuerdo } from './contexto'
 import { FormCardio, FormCuerpo, FormPasos } from './cardio'
 import { nombreDe } from './ejercicios'
 import { duracion, tituloSesion, useEmpezar } from './entreno'
@@ -13,7 +13,7 @@ import { Acciones, Hoja } from './ui'
 
 export function Hoy() {
   const estado = useDiario()
-  const [hoja, abrir] = useState(null), [semana, setSemana] = useState(0)
+  const [hoja, abrir] = useState(null), [semana, setSemana] = useRecuerdo('semana', 0)
   const [empezar, dialogo] = useEmpezar()
   const dia = hoy(), activa = sesionActiva(estado), rutina = rutinaPrevista(estado, dia)
   const hechas = estado.sesiones.filter((s) => s.fecha === dia && s.estado === 'hecha')
@@ -51,7 +51,7 @@ export function Hoy() {
 
     {ultimo && <section><h2>Último entrenamiento</h2><a className="fila-enlace" href={enlace('sesion', ultimo.id)}><Dumbbell /><span><b>{tituloSesion(estado, ultimo)}</b><small>{fechaCorta(ultimo.fecha, true)} · {plural(resumen(ultimo).series, 'serie')}{ultimo.inicio && ultimo.fin ? ' · ' + duracion(resumen(ultimo).segundos) : ''}</small></span><ChevronRight /></a></section>}
 
-    <section><div className="linea"><h2>{semana ? 'Semana' : 'Esta semana'}</h2><div className="periodo"><button aria-label="Semana anterior" onClick={() => setSemana(semana - 1)}><ChevronLeft /></button><span>{fechaCorta(ini)} – {fechaCorta(fin)}</span><button aria-label="Semana siguiente" disabled={!semana} onClick={() => setSemana(semana + 1)}><ChevronRight /></button></div></div>
+    <section className="semana"><div className="linea"><h2>{semana ? 'Semana' : 'Esta semana'}</h2><div className="periodo"><button aria-label="Semana anterior" onClick={() => setSemana(semana - 1)}><ChevronLeft /></button><span aria-live="polite">{fechaCorta(ini)} – {fechaCorta(fin)}</span><button aria-label="Semana siguiente" disabled={!semana} onClick={() => setSemana(semana + 1)}><ChevronRight /></button></div></div>
       <Meta nombre="Fuerza" n={estado.sesiones.filter((s) => dentro(s.fecha) && s.estado === 'hecha').length} max={g.fuerza} u="sesiones" />
       <Meta nombre="Cardio" n={cs.length} max={g.sesiones} u="sesiones" />
       <Meta nombre="Tiempo de cardio" n={Math.round(cs.reduce((t, c) => t + c.sec, 0) / 60)} max={g.minutos} u="min" />

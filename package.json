@@ -16,7 +16,8 @@
     "test": "node --no-warnings=ExperimentalWarning --test \"pruebas/*.test.mjs\"",
     "test:navegador": "node --no-warnings=ExperimentalWarning pruebas/navegador.mjs",
     "test:web": "node pruebas/web.mjs",
-    "test:nube": "node pruebas/nube.mjs"
+    "test:nube": "node pruebas/nube.mjs",
+    "test:accesible": "node pruebas/accesible.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -46,6 +47,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "axe-core": "4.11.4",
     "@cloudflare/vite-plugin": "1.37.1",
     "@cloudflare/workers-types": "4.20260515.1",
     "@electric-sql/pglite": "0.6.4",

@@ -9,7 +9,7 @@ import { servirDocs } from './docs.mjs'
 
 const FOTOS = process.env.FOTOS
 let version = ''
-const { url: URL_APP, cerrar } = await servirDocs({ cambiar: (f, d) => (!version ? d : f === 'sw.js' ? String(d).replace(/zancada-web-\w+/, 'zancada-web-' + version) : f === 'index.html' ? String(d).replace('<title>', `<title>${version} `) : d) })
+const { url: URL_APP, cerrar } = await servirDocs({ cambiar: (f, d) => (!version ? d : f === 'sw.js' ? String(d).replace(/zancada-web-\w+/, 'zancada-web-' + version) : f === 'index.html' ? String(d).replace('<html ', `<html data-v="${version}" `) : d) })
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const navegador = await chromium.launch(), errores = [], fuera = [], rotos = []
@@ -100,11 +100,11 @@ await paso('cabe a 320 px', async () => {
   for (const r of ['hoy', 'mas', 'mas/copia']) { await ir(p, r); await p.waitForTimeout(150); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), r) }
 })
 await paso('una versión nueva entra sola, pero nunca mientras se usa', async () => {
-  const titulo = (v) => p.waitForFunction((x) => document.title.startsWith(x), v)
+  const titulo = (v) => p.waitForFunction((x) => document.documentElement.dataset.v === x, v)
   version = 'v2'; await p.reload(); await titulo('v2') // la primera carga aún es la antigua y se recarga sola
   await p.locator('main').waitFor(); await p.waitForTimeout(500); await p.keyboard.press('Shift')
   version = 'v3'; await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); const llega = new Promise((ok) => navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true })); await r.update(); await llega })
-  await p.waitForTimeout(700); assert.ok((await p.title()).startsWith('v2'))
+  await p.waitForTimeout(700); assert.equal(await p.locator('html').getAttribute('data-v'), 'v2')
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); document.dispatchEvent(new Event('visibilitychange')) }); await titulo('v3')
 })
 await paso('no envía nada fuera, no falta ningún archivo y no hay errores', async () => {

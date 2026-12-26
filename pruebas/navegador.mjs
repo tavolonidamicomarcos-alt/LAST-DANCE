@@ -97,7 +97,7 @@ const PARTES = {
     })
     await paso('eliminar solo una de tres series, y deshacer', async () => {
       const b = p.locator('.bloque', { hasText: 'Remo en polea baja' })
-      assert.equal(await b.locator('.grupo-serie').count(), 3)
+      await b.waitFor(); assert.equal(await b.locator('.grupo-serie').count(), 3)
       const borrar = async () => { await b.getByRole('button', { name: /Opciones de la serie 2 / }).click(); await p.getByRole('button', { name: /Borrar esta serie/ }).click() }
       await borrar(); assert.equal(await b.locator('.grupo-serie').count(), 2)
       await p.getByRole('button', { name: 'Deshacer' }).click(); assert.equal(await b.locator('.grupo-serie').count(), 3)
@@ -147,7 +147,7 @@ const PARTES = {
     await paso('precarga lo anterior con las series pendientes', async () => {
       const b = bloque('Press de banca')
       assert.equal(await b.getByLabel('Kilos, serie 1 de Press de banca').inputValue(), '55')
-      assert.equal(await b.locator('.previa').first().innerText(), '55×10')
+      assert.match(await b.locator('.previa').first().innerText(), /^Anterior:\s+55×10$/)
       assert.equal(await p.locator('.serie.hecha').count(), 0)
     })
     await paso('acepta coma, +/−, y un doble toque marca una sola vez', async () => {

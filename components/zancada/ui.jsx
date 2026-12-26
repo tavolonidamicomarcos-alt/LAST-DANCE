@@ -28,8 +28,8 @@ export function Menu({ titulo, acciones }) {
 }
 export const Acciones = ({ acciones, alElegir }) => (
   <div className="acciones">
-    {acciones.filter(Boolean).map(({ Icono, texto, detalle, peligro, hacer, inactiva }) => (
-      <button type="button" key={texto} className={peligro ? 'peligro' : ''} disabled={inactiva} onClick={() => { alElegir?.(); hacer() }}>
+    {acciones.filter(Boolean).map(({ clave, Icono, texto, detalle, peligro, hacer, inactiva }) => (
+      <button type="button" key={clave ?? texto} className={peligro ? 'peligro' : ''} disabled={inactiva} onClick={() => { alElegir?.(); hacer() }}>
         {Icono && <Icono />}<span>{texto}{detalle && <small>{detalle}</small>}</span>
       </button>
     ))}

@@ -1,10 +1,10 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Archive, ArchiveRestore, ChartNoAxesCombined, Merge, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { archivarEjercicio, eliminarEjercicio, fusionarEjercicios, guardarEjercicio, nuevoId, uso } from '@/lib/zancada/acciones.mjs'
 import { CARGAS, GRUPOS, normal, usaKg } from '@/lib/zancada/catalogo.mjs'
 import { fechaCorta, leerNumero, num, plural } from '@/lib/zancada/fechas.mjs'
-import { enlace, estadoActual, guardar, ir, useBorrador, useDiario } from './contexto'
+import { enlace, estadoActual, guardar, ir, useBorrador, useDiario, useRecuerdo } from './contexto'
 import { Cabecera, Campo, Confirmar, Hoja, Menu, Numero, Segmentos, Vacio } from './ui'
 
 export const lista = (estado) => [...estado.ejercicios.values()].sort((a, b) => GRUPOS.indexOf(a.grupo) - GRUPOS.indexOf(b.grupo) || a.nombre.localeCompare(b.nombre, 'es'))
@@ -111,13 +111,13 @@ function Fusionar({ origen, onCerrar }) {
 const coincide = (e, q) => normal(e.nombre + ' ' + e.grupo).includes(normal(q))
 export function GestionarEjercicios() {
   const estado = useDiario()
-  const [q, buscar] = useState(''), [ver, setVer] = useState('visibles'), [nuevo, crear] = useState(false)
+  const [q, buscar] = useRecuerdo('qe', ''), [ver, setVer] = useRecuerdo('ver', 'visibles'), [nuevo, crear] = useState(false)
   const todos = lista(estado), arch = todos.filter((e) => e.archivado)
   const salen = (ver === 'archivados' ? arch : todos.filter((e) => !e.archivado)).filter((e) => coincide(e, q))
   const enOtra = q && !salen.length && todos.some((e) => coincide(e, q))
   return <>
     <Cabecera titulo="Gestionar ejercicios" atras={['mas']}><button className="primario" onClick={() => crear(true)}><Plus />Nuevo</button></Cabecera>
-    <Buscador valor={q} onCambio={buscar} />
+    <Buscador valor={q} onCambio={buscar} n={salen.length} />
     <Segmentos etiqueta="Ejercicios que se muestran" valor={ver} onCambio={setVer} opciones={[['visibles', `Visibles (${todos.length - arch.length})`], ['archivados', `Archivados (${arch.length})`]]} />
     {GRUPOS.map((g) => { const es = salen.filter((e) => e.grupo === g); return es.length > 0 && <section key={g} className="lista"><h2>{g}</h2>{es.map((e) => {
       const u = uso(estado, e.id)
@@ -129,17 +129,19 @@ export function GestionarEjercicios() {
     {nuevo && <FormEjercicio inicial={{ nombre: q }} onCerrar={() => crear(false)} />}
   </>
 }
-export const Buscador = ({ valor, onCambio, ...resto }) => <div className="buscador"><Search /><input type="search" aria-label="Buscar ejercicio" placeholder="Buscar ejercicio o grupo" value={valor} onChange={(e) => onCambio(e.target.value)} {...resto} /></div>
+export const Buscador = ({ valor, onCambio, n, ...resto }) => <div className="buscador"><Search /><input type="search" aria-label="Buscar ejercicio" placeholder="Buscar ejercicio o grupo" value={valor} onChange={(e) => onCambio(e.target.value)} {...resto} /><span className="oculto" role="status">{valor ? plural(n, 'resultado') : ''}</span></div>
 
 /** Selector de ejercicio con buscador, filtro por grupo y creación rápida. */
 export function ElegirEjercicio({ titulo = 'Añadir ejercicio', onElegir, onCerrar, grupo: inicial = '' }) {
   const estado = useDiario()
   const [q, buscar] = useState(''), [grupo, setGrupo] = useState(inicial), [nuevo, crear] = useState(false)
   const salen = lista(estado).filter((e) => !e.archivado && (!grupo || e.grupo === grupo) && coincide(e, q))
+  const grupos = useRef(null)
+  useEffect(() => { grupos.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }, [grupo])
   if (nuevo) return <FormEjercicio inicial={{ nombre: q, ...(grupo ? { grupo } : {}) }} onCerrar={() => crear(false)} onGuardado={(e) => onElegir(e)} />
   return <Hoja titulo={titulo} onCerrar={onCerrar}>
-    <Buscador valor={q} onCambio={buscar} />
-    <div className="chips desliza" role="group" aria-label="Grupo muscular"><button type="button" aria-pressed={!grupo} onClick={() => setGrupo('')}>Todos</button>{GRUPOS.map((g) => <button type="button" key={g} aria-pressed={g === grupo} onClick={() => setGrupo(g)}>{g}</button>)}</div>
+    <Buscador valor={q} onCambio={buscar} n={salen.length} />
+    <div ref={grupos} className="chips desliza" role="group" aria-label="Grupo muscular"><button type="button" aria-pressed={!grupo} onClick={() => setGrupo('')}>Todos</button>{GRUPOS.map((g) => <button type="button" key={g} aria-pressed={g === grupo} onClick={() => setGrupo(g)}>{g}</button>)}</div>
     <div className="elegir">{salen.map((e) => <button type="button" key={e.id} onClick={() => onElegir(e)}><span><b>{e.nombre}</b><small>{e.grupo} · {CARGAS[e.carga].nombre}</small></span><Plus /></button>)}
       {!salen.length && <p>No hay ejercicios visibles con esa búsqueda.</p>}</div>
     <button type="button" className="secundario ancho" onClick={() => crear(true)}><Plus />Crear {q.trim() ? `«${q.trim()}»` : 'ejercicio nuevo'}</button>

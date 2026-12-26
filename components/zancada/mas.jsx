@@ -4,19 +4,20 @@ import { ChevronRight, Cloud, DatabaseBackup, Download, Dumbbell, FileSpreadshee
 import { analizar, csvCardio, csvCuerpo, csvFuerza, csvPasos, exportar, fichasAImportar, NOMBRES, totales } from '@/lib/zancada/copia.mjs'
 import { hoy, num, plural } from '@/lib/zancada/fechas.mjs'
 import { aDiario } from '@/lib/zancada/legado.mjs'
-import { avisar, elAlmacen, enlace, esLocal, esWeb, guardar, laEntrada, laNube, useDiario, useFoto } from './contexto'
+import { avisar, elAlmacen, enlace, esLocal, esWeb, guardar, laEntrada, laNube, leerTamano, ponerTamano, TAMANOS, useDiario, useFoto } from './contexto'
 import { anotarCopia, ultimaCopia } from './local'
 import { Cabecera, Campo, Confirmar, Hoja, Interruptor, Numero, Segmentos } from './ui'
 
 const TEXTO_SYNC = { guardado: 'Todo guardado', pendiente: 'Guardando…', 'sin-conexion': 'Sin conexión', error: 'No se pudo guardar', cargando: 'Cargando…' }
 export function Mas() {
   const foto = useFoto(), { estado } = foto, a = estado.ajustes
-  const [borrar, setBorrar] = useState(false), [salir, setSalir] = useState(false)
+  const [borrar, setBorrar] = useState(false), [salir, setSalir] = useState(false), [tamano, setTamano] = useState(leerTamano)
   const pon = (c) => guardar([{ tipo: 'ajustes', id: 'ajustes', dato: { ...a, ...c } }])
   return <><Cabecera titulo="Más" />
     <section>{[[Dumbbell, 'Gestionar ejercicios', 'Crear, renombrar, archivar, restaurar o eliminar', 'ejercicios'], [Target, 'Objetivos semanales', 'Fuerza, cardio y pasos', 'objetivos'], [DatabaseBackup, 'Copia de seguridad', 'Exportar, importar y CSV para Excel', 'copia']].map(([I, t, d, r]) => <a key={r} className="fila-enlace" href={enlace('mas', r)}><I /><span><b>{t}</b><small>{d}</small></span><ChevronRight /></a>)}</section>
     <section><h2><SlidersHorizontal />Ajustes</h2>
       <div className="campo"><span>Aspecto</span><Segmentos etiqueta="Aspecto" valor={a.tema} onCambio={(tema) => pon({ tema })} opciones={[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]} /></div>
+      <div className="campo"><span>Tamaño del texto</span><Segmentos etiqueta="Tamaño del texto" valor={tamano} onCambio={(t) => { setTamano(t); ponerTamano(t) }} opciones={TAMANOS} /><small>Solo en este dispositivo</small></div>
       <Interruptor etiqueta="Sonido al acabar el descanso" detalle="Con el móvil bloqueado el navegador puede no sonar" valor={a.sonido} onCambio={(sonido) => pon({ sonido })} />
       <Interruptor etiqueta="Vibrar al acabar el descanso" detalle="Solo si tu móvil y navegador lo admiten. Safari en iPhone no vibra" valor={a.vibracion} onCambio={(vibracion) => pon({ vibracion })} />
       <Interruptor etiqueta="Seguimiento corporal" detalle="Peso y perímetros. Ocultarlo no borra nada" valor={a.cuerpo} onCambio={(cuerpo) => pon({ cuerpo })} />

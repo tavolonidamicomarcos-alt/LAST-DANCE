@@ -6,7 +6,7 @@ import { CARGAS, GRUPOS, normal } from '@/lib/zancada/catalogo.mjs'
 import { diasEntre, fechaCorta, hoy, lunes, mesDe, nombreMes, num, plural, reloj, sumarDias, sumarMeses } from '@/lib/zancada/fechas.mjs'
 import { cargasUsadas, compararMes, estancamiento, estimar1RM, familia, historial, metricas, puntos, recomendar, records, textoSerie } from '@/lib/zancada/fuerza.mjs'
 import { MEDIDAS, TIPOS_CARDIO } from '@/lib/zancada/modelo.mjs'
-import { cambiarRuta, editarFicha, enlace, estadoActual, guardar, ir, useDiario } from './contexto'
+import { cambiarRuta, editarFicha, enlace, estadoActual, guardar, ir, useDiario, useRecuerdo } from './contexto'
 import { FormCuerpo } from './cardio'
 import { Buscador, MenuEjercicio, lista } from './ejercicios'
 import { Grafica, TablaPuntos } from './grafica'
@@ -19,14 +19,14 @@ const desdeDe = (sem) => (sem ? sumarDias(hoy(), -7 * sem) : undefined)
 
 export function Progreso({ pestana = 'ejercicios' }) {
   return <><Cabecera titulo="Progreso" />
-    <div className="desliza"><Segmentos etiqueta="Sección" valor={pestana} onCambio={(p) => cambiarRuta('progreso', p)} opciones={[['ejercicios', 'Ejercicios'], ['mes', 'Informe mensual'], ['musculos', 'Músculos'], ['cardio', 'Cardio'], ['cuerpo', 'Cuerpo']]} /></div>
+    <div className="desliza"><Segmentos etiqueta="Sección" valor={pestana} onCambio={(p) => cambiarRuta('progreso', p)} opciones={[['ejercicios', 'Ejercicios'], ['mes', 'Informe'], ['musculos', 'Músculos'], ['cardio', 'Cardio'], ['cuerpo', 'Cuerpo']]} /></div>
     {pestana === 'mes' ? <Informe /> : pestana === 'musculos' ? <MapaMuscular /> : pestana === 'cardio' ? <Cardio /> : pestana === 'cuerpo' ? <Cuerpo /> : <Ejercicios />}</>
 }
 
 function Ejercicios() {
-  const estado = useDiario(), [q, buscar] = useState('')
+  const estado = useDiario(), [q, buscar] = useRecuerdo('q', '')
   const usados = lista(estado).map((e) => ({ e, f: historial(estado.sesiones, e.id) })).filter((x) => x.f.length && normal(x.e.nombre + ' ' + x.e.grupo).includes(normal(q))).sort((a, b) => b.f[0].fecha.localeCompare(a.f[0].fecha))
-  return <><Buscador valor={q} onCambio={buscar} />
+  return <><Buscador valor={q} onCambio={buscar} n={usados.length} />
     {usados.length ? <section>{usados.map(({ e, f }) => <a key={e.id} className="fila-enlace" href={enlace('ejercicio', e.id)}><Dumbbell /><span><b>{e.nombre}{e.archivado ? ' (archivado)' : ''}</b><small>{e.grupo} · {fechaCorta(f[0].fecha, true)} · {textoSerie(f[0].series[0], f[0].carga)}</small></span><ChevronRight /></a>)}</section>
       : <Vacio Icono={Dumbbell} titulo={q ? 'Ningún ejercicio con registros coincide' : 'Aún no hay registros de fuerza'}><p>Al terminar tu primer entrenamiento verás aquí la evolución de cada ejercicio.</p></Vacio>}
     <a className="secundario ancho" href={enlace('mas', 'ejercicios')}>Ver todos los ejercicios</a></>
@@ -35,12 +35,12 @@ function Ejercicios() {
 const Signo = ({ n }) => (n > 0 ? <TrendingUp className="sube" aria-label="Mejora" /> : n < 0 ? <TrendingDown className="baja" aria-label="Por debajo" /> : <Equal aria-label="Igual" />)
 function SelectorMes({ mes, onCambio }) {
   const ahora = mesDe(hoy())
-  return <div className="periodo"><button aria-label="Mes anterior" onClick={() => onCambio(sumarMeses(mes, -1))}><ChevronLeft /></button><span>{nombreMes(mes)}</span><button aria-label="Mes siguiente" disabled={mes >= ahora} onClick={() => onCambio(sumarMeses(mes, 1))}><ChevronRight /></button></div>
+  return <div className="periodo"><button aria-label="Mes anterior" onClick={() => onCambio(sumarMeses(mes, -1))}><ChevronLeft /></button><span aria-live="polite">{nombreMes(mes)}</span><button aria-label="Mes siguiente" disabled={mes >= ahora} onClick={() => onCambio(sumarMeses(mes, 1))}><ChevronRight /></button></div>
 }
 
 export function Ejercicio({ id }) {
   const estado = useDiario()
-  const [sem, setSem] = useState(12), [met, setMet] = useState('carga'), [kg, setKg] = useState(null), [mes, setMes] = useState(mesDe(hoy())), [todas, verTodas] = useState(false)
+  const [sem, setSem] = useRecuerdo('sem', 12), [met, setMet] = useRecuerdo('met', 'carga'), [kg, setKg] = useRecuerdo('kg', null), [mes, setMes] = useRecuerdo('mes', mesDe(hoy())), [todas, verTodas] = useRecuerdo('todas', false)
   const [lanzar, dialogo] = useEmpezar()
   const e = estado.ejercicios.get(id)
   if (!e) return <><Cabecera titulo="Ejercicio" atras={['progreso']} /><Vacio titulo="Este ejercicio ya no existe" /></>
@@ -83,7 +83,7 @@ export function Ejercicio({ id }) {
 }
 
 function Informe() {
-  const estado = useDiario(), ahora = mesDe(hoy()), [mes, setMes] = useState(ahora)
+  const estado = useDiario(), ahora = mesDe(hoy()), [mes, setMes] = useRecuerdo('informe', ahora)
   const filas = lista(estado).map((e) => ({ e, c: compararMes(historial(estado.sesiones, e.id), mes) })).filter((x) => x.c.sesiones || x.c.sesionesAntes)
   const cuenta = (n) => filas.filter((x) => (x.c.estado === 'ok' || x.c.estado === 'desde-cero') && x.c.mejora === n).length
   const comparables = cuenta(1) + cuenta(0) + cuenta(-1)
@@ -101,7 +101,7 @@ function Informe() {
 
 function Cardio() {
   const estado = useDiario()
-  const [tipo, setTipo] = useState('Todos'), [m, setM] = useState('km'), [sem, setSem] = useState(12)
+  const [tipo, setTipo] = useRecuerdo('tipo', 'Todos'), [m, setM] = useRecuerdo('m', 'km'), [sem, setSem] = useRecuerdo('semCardio', 12)
   const M = { km: ['Distancia', 'km', (c) => c.km, num], min: ['Tiempo', 'min', (c) => c.sec, reloj], ritmo: ['Ritmo', 'min/km', (c) => c.sec / c.km, reloj], vel: ['Velocidad', 'km/h', (c) => (3600 * c.km) / c.sec, num] }
   const cs = estado.cardio.filter((c) => (tipo === 'Todos' || c.type === tipo) && (!sem || c.date >= desdeDe(sem)))
   const [nombre, unidad, valor, f] = M[m], ps = [...cs].reverse().map((c) => ({ fecha: c.date, valor: valor(c), detalle: c.type }))

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../app/globals.css'
 import App from '@/components/zancada/app'
-import { avisar, configurar } from '@/components/zancada/contexto'
+import { aplicarTamano, avisar, configurar } from '@/components/zancada/contexto'
 import { crearAlmacenLocal } from '@/lib/zancada/almacen-local.mjs'
 import { apartado } from '@/lib/zancada/nube.mjs'
 import { Acceso } from './acceso'
@@ -37,6 +37,7 @@ function actualizarSola(sw) {
     if (document.hidden) { if (espera) location.reload() } else registro.then((r) => r?.update()).catch(() => {})
   })
 }
+aplicarTamano()
 createRoot(document.getElementById('raiz')).render(<Raiz />)
 
 if (import.meta.env.PROD && navigator.serviceWorker) actualizarSola(navigator.serviceWorker)

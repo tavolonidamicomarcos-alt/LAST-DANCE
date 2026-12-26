@@ -1,9 +1,8 @@
 'use client'
-import { useState } from 'react'
 import { diasEntre, fechaCorta, hoy, lunes, plural, sumarDias } from '@/lib/zancada/fechas.mjs'
 import { musculos } from '@/lib/zancada/fuerza.mjs'
 import { GRUPOS } from '@/lib/zancada/catalogo.mjs'
-import { enlace, useDiario } from './contexto'
+import { enlace, useDiario, useRecuerdo } from './contexto'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const nivel = (n) => (!n ? 0 : n < 5 ? 1 : n < 10 ? 2 : 3)
@@ -23,11 +22,11 @@ function Figura({ zonas, nombre, datos, sel, elegir }) {
   </svg><figcaption>{nombre}</figcaption></figure>
 }
 export function MapaMuscular() {
-  const estado = useDiario(), [sem, setSem] = useState(0), [sel, elegir] = useState('Pecho')
+  const estado = useDiario(), [sem, setSem] = useRecuerdo('semMapa', 0), [sel, elegir] = useRecuerdo('grupo', 'Pecho')
   const ini = sumarDias(lunes(hoy()), sem * 7), fin = sumarDias(ini, 6), datos = musculos(estado.sesiones, estado.ejercicios, ini, fin)
   const d = datos[sel] ?? { directas: 0, secundarias: 0, ultima: null }
   const cuando = (f) => (f ? `${fechaCorta(f, true)} (hace ${plural(diasEntre(f, hoy()), 'día')})` : 'sin registros')
-  return <section><div className="linea"><h2>Series por grupo</h2><div className="periodo"><button aria-label="Semana anterior" onClick={() => setSem(sem - 1)}><ChevronLeft /></button><span>{fechaCorta(ini)} – {fechaCorta(fin)}</span><button aria-label="Semana siguiente" disabled={!sem} onClick={() => setSem(sem + 1)}><ChevronRight /></button></div></div>
+  return <section><div className="linea"><h2>Series por grupo</h2><div className="periodo"><button aria-label="Semana anterior" onClick={() => setSem(sem - 1)}><ChevronLeft /></button><span aria-live="polite">{fechaCorta(ini)} – {fechaCorta(fin)}</span><button aria-label="Semana siguiente" disabled={!sem} onClick={() => setSem(sem + 1)}><ChevronRight /></button></div></div>
     <div className="mapa"><Figura zonas={FRENTE} nombre="Frontal" {...{ datos, sel, elegir }} /><Figura zonas={ESPALDA} nombre="Posterior" {...{ datos, sel, elegir }} /></div>
     <p className="leyenda"><span><i className="m0" />0</span><span><i className="m1" />1–4</span><span><i className="m2" />5–9</span><span><i className="m3" />10 o más series directas</span></p>
     <div className="caja" aria-live="polite"><h3>{sel}</h3><p>{plural(d.directas, 'serie directa', 'series directas')} esta semana. {plural(d.secundarias, 'serie', 'series')} más como grupo secundario.</p><p>Último entrenamiento directo: {cuando(d.ultima)}.</p></div>

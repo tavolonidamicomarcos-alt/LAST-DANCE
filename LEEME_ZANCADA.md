@@ -12,7 +12,8 @@
 **Preparar la nube (una vez):** Supabase → SQL Editor → pegar `nube/zancada.sql` → Run. Crea dos tablas y dos funciones que empiezan por `zancada_`, con acceso por cuenta (RLS); no toca otras tablas. Se puede repetir. Para volver atrás, exporta antes una copia y borra solo esos cuatro objetos. La dirección y la clave pública están en `web/nube-config.js`; nunca pongas ahí una clave secreta.
 
 - **Publicar:** en GitHub, Settings → Pages → Deploy from a branch → rama y carpeta `/docs` → Save.
-- **Regenerar tras un cambio:** `npm run build:web`, comprobar con `npm run test:web` y `npm run test:nube` y subir `docs/`.
+- **Regenerar tras un cambio:** `npm run build:web`, comprobar con `npm run test:web`, `npm run test:nube` y `npm run test:accesible` y subir `docs/`.
+- **Accesibilidad:** `test:accesible` pasa axe-core por todas las pantallas (claro, oscuro, ordenador, móvil tumbado y letra muy grande) y prueba la navegación. El tamaño del texto se guarda en cada aparato (`zancada-texto`), fuera del diario y sin sincronizar.
 - **Datos antiguos:** Más → Copia de seguridad → Importar, con el archivo o pegando el texto de `/api/registro`.
 - **Privacidad:** el código es público si lo es el repositorio. No subas nunca copias de tu diario al repositorio.
 

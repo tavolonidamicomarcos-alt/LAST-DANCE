@@ -1,12 +1,12 @@
 'use client'
-import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, BedDouble, Check, Copy, Dumbbell, Flag, ListPlus, Minus, NotebookPen, Pause, Pencil, Play, Plus, Repeat, SkipForward, Timer, Trash2, Trophy, Undo2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, BedDouble, Check, ChevronRight, Copy, Dumbbell, Flag, ListChecks, ListPlus, Minus, NotebookPen, Pause, Pencil, Play, Plus, Repeat, SkipForward, Timer, Trash2, Trophy, Undo2, X } from 'lucide-react'
 import { anterior, bloqueNuevo, crearSesion, faltaEnSerie, mover, rutinaDesdeSesion, serieNueva, sesionActiva, sustituir, tieneSeries } from '@/lib/zancada/acciones.mjs'
 import { BANDAS, CARGAS, usaKg } from '@/lib/zancada/catalogo.mjs'
 import { fechaCorta, fechaLarga, hora, hoy, num, plural, reloj } from '@/lib/zancada/fechas.mjs'
 import { historial, recomendar, recordsDeSesion, resumen, siguientePeso } from '@/lib/zancada/fuerza.mjs'
 import { SENSACIONES } from '@/lib/zancada/modelo.mjs'
-import { avisar, cambiarRuta, cerrarAviso, editarFicha, estadoActual, guardar, ir, useAhora, useDiario } from './contexto'
+import { avisar, cambiarRuta, cerrarAviso, editarFicha, estadoActual, guardar, ir, suave, useAhora, useDiario } from './contexto'
 import { ajustarDescanso, empezarDescanso, pausarDescanso, saltarDescanso, useDescanso } from './descanso'
 import { ElegirEjercicio, MenuEjercicio, nombreDe } from './ejercicios'
 import { Acciones, Ajustador, Cabecera, Campo, Confirmar, Dato, Hoja, Interruptor, Menu, Numero, Segmentos, Texto, Vacio } from './ui'
@@ -38,6 +38,10 @@ export const duracion = (seg) => (seg >= 3600 ? `${Math.floor(seg / 3600)} h ${M
 
 const corto = (s, carga) => !s ? '—' : carga === 'tiempo' ? reloj(s.seg ?? 0) : usaKg(carga) ? `${num(s.kg ?? 0)}×${s.reps}` : carga === 'banda' && s.banda ? `${s.banda.replace('Muy ', 'M. ')} ×${s.reps}` : `${s.reps}`
 
+// Las barras fijas quedan fuera del cálculo gracias a `scroll-padding` en la hoja de estilos.
+const llevarA = (el, block) => el?.scrollIntoView({ block, behavior: suave() })
+const irAPendiente = () => llevarA(document.querySelector('.serie.foco')?.closest('.grupo-serie') ?? document.querySelector('.bloque'), 'center')
+
 // ---------- Pantalla de sesión: en curso o ya terminada ----------
 export function Entreno({ id }) {
   const estado = useDiario()
@@ -45,14 +49,17 @@ export function Entreno({ id }) {
   const [elegida, elegir] = useState(null) // serie con los botones +/−
   const [error, setError] = useState(null)
   const [hoja, abrir] = useState(null)
-  const toque = useRef({})
+  const toque = useRef({}), seguir = useRef(false)
+  // Al marcar una serie, la siguiente entra sola en pantalla si no se veía.
+  useEffect(() => { if (seguir.current) { seguir.current = false; llevarA(document.querySelector('.serie.foco')?.closest('.grupo-serie'), 'nearest') } }, [elegida])
   if (!sesion) return <><Cabecera titulo="Entrenamiento" atras={['hoy']} /><Vacio Icono={Dumbbell} titulo="Este registro ya no existe"><p>Puede que lo hayas borrado desde otra pestaña.</p></Vacio></>
   const activa = sesion.estado === 'activa'
   const r = resumen(sesion)
   const editar = (f, mensaje) => editarFicha('sesion', id, f, mensaje)
   const enBloque = (bid, f, mensaje) => editar((s) => ({ ...s, ejercicios: s.ejercicios.map((b) => (b.id === bid ? f(b) : b)) }), mensaje)
   const enSerie = (bid, sid, c) => enBloque(bid, (b) => ({ ...b, series: b.series.map((x) => (x.id === sid ? { ...x, ...c } : x)) }))
-  const pendiente = sesion.ejercicios.filter((b) => !b.saltado).flatMap((b) => b.series).find((s) => !s.hecha)
+  const porHacer = sesion.ejercicios.filter((b) => !b.saltado).flatMap((b) => b.series)
+  const pendiente = porHacer.find((s) => !s.hecha)
   const foco = elegida ?? (activa ? pendiente?.id : null)
 
   const marcar = (b, s, ev) => {
@@ -61,7 +68,9 @@ export function Entreno({ id }) {
     const falta = faltaEnSerie(s, b.carga)
     if (falta) { setError({ id: s.id, texto: falta }); elegir(s.id); return }
     toque.current[s.id] = ev.timeStamp // solo cuenta un toque que cambia algo
-    setError(null); elegir(null); cerrarAviso()
+    setError(null); cerrarAviso()
+    const siguiente = activa ? porHacer.slice(porHacer.findIndex((x) => x.id === s.id) + 1).find((x) => !x.hecha) : null
+    seguir.current = !!siguiente; elegir(siguiente?.id ?? null)
     enSerie(b.id, s.id, { hecha: true })
     if (activa) empezarDescanso(b.descanso, nombreDe(estado, b.ejercicioId), id)
   }
@@ -78,7 +87,7 @@ export function Entreno({ id }) {
         ]} />
         {activa && <button className="primario" onClick={() => abrir({ tipo: 'terminar' })}>Terminar</button>}
       </Cabecera>
-      <div className="avance"><span>{r.marcadas} de {plural(r.total, 'serie')}</span><progress value={r.marcadas} max={Math.max(1, r.total)} aria-label="Progreso del entrenamiento" /></div>
+      <div className="avance"><span>{r.marcadas} de {plural(r.total, 'serie')}</span><progress value={r.marcadas} max={Math.max(1, r.total)} aria-label="Progreso del entrenamiento" />{sesion.ejercicios.length > 1 && <button className="enlace" aria-haspopup="dialog" onClick={() => abrir({ tipo: 'indice' })}><ListChecks />Ejercicios</button>}</div>
     </div>
 
     {sesion.ejercicios.map((b, i) => <Bloque key={b.id} {...{ estado, sesion, b, i, foco, error, activa, marcar, enBloque, enSerie, editar, abrir }} elegir={(x) => { elegir(x); setError(null) }} />)}
@@ -86,6 +95,10 @@ export function Entreno({ id }) {
     <button className="secundario ancho" onClick={() => abrir({ tipo: 'anadir' })}><Plus />Añadir ejercicio</button>
     <Campo etiqueta="Notas del entrenamiento"><Texto varias largo={2000} valor={sesion.nota} placeholder="¿Cómo ha ido?" onCambio={(nota) => editar((s) => ({ ...s, nota }))} /></Campo>
 
+    {hoja?.tipo === 'indice' && <Hoja titulo="Ir a un ejercicio" onCerrar={() => abrir(null)}><Acciones acciones={sesion.ejercicios.map((b, i) => {
+      const hechas = b.series.filter((s) => s.hecha).length
+      return { clave: b.id, Icono: b.saltado ? SkipForward : hechas === b.series.length ? Check : Dumbbell, texto: nombreDe(estado, b.ejercicioId), detalle: b.saltado ? 'Saltado hoy' : `${hechas} de ${plural(b.series.length, 'serie')}`, hacer: () => { abrir(null); requestAnimationFrame(() => { const h2 = document.querySelectorAll('.bloque')[i]?.querySelector('h2'); if (h2) { h2.tabIndex = -1; h2.focus({ preventScroll: true }); llevarA(h2.closest('.bloque'), 'start') } }) } }
+    })} /></Hoja>}
     {hoja?.tipo === 'anadir' && <ElegirEjercicio onElegir={anadir} onCerrar={() => abrir(null)} />}
     {hoja?.tipo === 'sustituir' && <ElegirEjercicio titulo="Sustituir por…" grupo={estado.ejercicios.get(hoja.b.ejercicioId)?.grupo} onCerrar={() => abrir(null)} onElegir={(e) => { abrir(null); editar((s) => sustituir(estadoActual(), s, hoja.b.id, e), `Sustituido por «${e.nombre}»`) }} />}
     {hoja?.tipo === 'serie' && <HojaSerie {...{ sesion, enSerie, enBloque }} bid={hoja.b} sid={hoja.s} onCerrar={() => abrir(null)} />}
@@ -134,8 +147,8 @@ function Bloque({ estado, sesion, b, i, foco, elegir, error, activa, marcar, enB
     {b.saltado ? <p className="nota">Saltado hoy{hechas ? `, con ${plural(hechas, 'serie hecha', 'series hechas')}` : ''}. <button className="enlace" onClick={() => enBloque(b.id, (x) => ({ ...x, saltado: false }))}>Retomar</button></p> : <>
       {consejo && previo && <p className="consejo"><b>{consejo.titulo}.</b> {consejo.falta[0] ?? consejo.motivo}</p>}
       {b.nota && <p className="nota">{b.nota}</p>}
-      <div className={'series ' + (kg || banda ? '' : 'sin-kg')} role="table" aria-label={'Series de ' + nombre}>
-        <div className="serie titulos" role="row"><span role="columnheader">Serie</span><span role="columnheader">Anterior</span>{(kg || banda) && <span role="columnheader">{banda ? 'Banda' : b.carga === 'mancuerna' ? 'kg/mano' : b.carga === 'asistencia' ? 'Ayuda kg' : b.carga === 'lastre' ? 'Lastre kg' : 'kg'}</span>}<span role="columnheader">{tiempo ? 'Seg.' : 'Reps'}</span><span role="columnheader">Hecha</span></div>
+      <div className={'series ' + (kg || banda ? '' : 'sin-kg')}>
+        <div className="serie titulos" aria-hidden="true"><span>Serie</span><span>Anterior</span>{(kg || banda) && <span>{banda ? 'Banda' : b.carga === 'mancuerna' ? 'kg/mano' : b.carga === 'asistencia' ? 'Ayuda kg' : b.carga === 'lastre' ? 'Lastre kg' : 'kg'}</span>}<span>{tiempo ? 'Seg.' : 'Reps'}</span><span>Hecha</span></div>
         {filas.map(({ s, n }) => {
           const p = s.tipo === 'calentamiento' ? null : previo?.series[n - 1]
           const que = `serie ${n === 'C' ? 'de calentamiento' : n} de ${nombre}`
@@ -148,14 +161,14 @@ function Bloque({ estado, sesion, b, i, foco, elegir, error, activa, marcar, enB
             pone({ kg: otro ?? v })
           }
           const suma = (d) => pone({ [u]: Math.max(1, (s[u] ?? (tiempo ? 0 : b.min - d)) + d) })
-          return <div className="grupo-serie" role="rowgroup" key={s.id}>
-            <div className={'serie' + (s.hecha ? ' hecha' : '') + (foco === s.id ? ' foco' : '')} role="row">
-              <span role="cell"><button className={'num-serie ' + s.tipo} aria-label={'Opciones de la ' + que} onClick={() => abrir({ tipo: 'serie', b: b.id, s: s.id })}>{n}{s.dolor && <i title="Con dolor">!</i>}</button></span>
-              <span role="cell" className="previa">{corto(p, b.carga)}</span>
-              {kg && <span role="cell"><Numero aria-label={'Kilos, ' + que} valor={s.kg} max={2000} onFocus={() => elegir(s.id)} onCambio={(x) => (x !== null || !s.hecha) && pone({ kg: x })} /></span>}
-              {banda && <span role="cell"><select aria-label={'Banda, ' + que} value={s.banda ?? ''} onChange={(ev) => pone({ banda: ev.target.value || null })}><option value="">—</option>{BANDAS.map((x) => <option key={x}>{x}</option>)}</select></span>}
-              <span role="cell"><Numero entero min={1} max={9999} aria-label={(tiempo ? 'Segundos, ' : 'Repeticiones, ') + que} placeholder={`${b.min}–${b.max}`} valor={s[u]} onFocus={() => elegir(s.id)} onCambio={(x) => (x !== null || !s.hecha) && pone({ [u]: x })} /></span>
-              <span role="cell"><button className="marca" aria-pressed={s.hecha} aria-label={(s.hecha ? 'Desmarcar ' : 'Marcar como hecha la ') + que} onClick={(ev) => marcar(b, s, ev)}><Check /></button></span>
+          return <div className="grupo-serie" role="group" aria-label={(s.tipo === 'calentamiento' ? 'Calentamiento' : 'Serie ' + n) + (s.hecha ? ', hecha' : '')} key={s.id}>
+            <div className={'serie' + (s.hecha ? ' hecha' : '') + (foco === s.id ? ' foco' : '')}>
+              <span><button className={'num-serie ' + s.tipo} aria-label={'Opciones de la ' + que + (s.dolor ? ', con dolor' : '')} onClick={() => abrir({ tipo: 'serie', b: b.id, s: s.id })}>{n}{s.dolor && <i title="Con dolor">!</i>}</button></span>
+              <span className="previa"><span className="oculto">Anterior: </span>{p ? corto(p, b.carga) : <><span aria-hidden="true">—</span><span className="oculto">sin datos</span></>}</span>
+              {kg && <span><Numero aria-label={'Kilos, ' + que} valor={s.kg} max={2000} onFocus={() => elegir(s.id)} onCambio={(x) => (x !== null || !s.hecha) && pone({ kg: x })} /></span>}
+              {banda && <span><select aria-label={'Banda, ' + que} value={s.banda ?? ''} onChange={(ev) => pone({ banda: ev.target.value || null })}><option value="">—</option>{BANDAS.map((x) => <option key={x}>{x}</option>)}</select></span>}
+              <span><Numero entero min={1} max={9999} aria-label={(tiempo ? 'Segundos, ' : 'Repeticiones, ') + que} placeholder={`${b.min}–${b.max}`} valor={s[u]} onFocus={() => elegir(s.id)} onCambio={(x) => (x !== null || !s.hecha) && pone({ [u]: x })} /></span>
+              <span><button className="marca" aria-pressed={s.hecha} aria-label={(s.hecha ? 'Desmarcar ' : 'Marcar como hecha la ') + que} onClick={(ev) => marcar(b, s, ev)}><Check /></button></span>
             </div>
             {error?.id === s.id && <p role="alert">{error.texto}</p>}
             {foco === s.id && <div className="ajustes-serie">
@@ -277,19 +290,25 @@ export function Resumen({ id }) {
 }
 
 // ---------- Barra de descanso ----------
-export function BarraDescanso() {
-  const d = useDescanso()
-  return d ? <Cuenta d={d} /> : null
+export function BarraDescanso({ ruta }) {
+  const d = useDescanso(), activa = sesionActiva(useDiario())
+  // Fuera del entreno, y si no hay descanso en marcha, queda un acceso directo para volver a él.
+  const seguir = activa && ruta[0] !== 'entreno' && ruta[0] !== 'hoy' ? <EnCurso sesion={activa} /> : null
+  return <aside aria-label="Entrenamiento en curso"><p className="oculto" role="status">{d?.avisado ? 'Descanso terminado' : ''}</p>{d ? <Cuenta d={d} sinCuenta={seguir} enEntreno={ruta[0] === 'entreno' && ruta[1] === d.sesionId} /> : seguir}</aside>
 }
-function Cuenta({ d }) {
+function EnCurso({ sesion }) {
+  const estado = useDiario(), r = resumen(sesion)
+  return <div className="descanso"><button className="tiempo" onClick={() => ir('entreno', sesion.id)}><Dumbbell /><span><b className="nombre">{tituloSesion(estado, sesion)}</b><small>{r.marcadas} de {plural(r.total, 'serie')}</small></span><span className="seguir">Continuar<ChevronRight /></span></button></div>
+}
+function Cuenta({ d, sinCuenta, enEntreno }) {
   const ahora = useAhora(250)
   const pausa = d.pausado != null
   const queda = pausa ? d.pausado : d.fin - (ahora || d.fin)
-  if (!pausa && queda < -300000) return null
+  if (!pausa && queda < -300000) return sinCuenta
   const fin = !pausa && queda <= 0
   return <div className={'descanso' + (fin ? ' fin' : '')} role="timer" aria-label="Descanso">
     <i style={{ width: Math.max(0, Math.min(100, (queda / 1000 / d.total) * 100)) + '%' }} />
-    <button className="tiempo" onClick={() => ir('entreno', d.sesionId)}><BedDouble /><span><b>{fin ? 'A por la siguiente' : reloj(Math.ceil(queda / 1000 - 0.25))}</b><small>{fin ? `Terminó hace ${reloj(-queda / 1000)}` : pausa ? 'En pausa' : 'Descanso'}</small></span></button>
+    <button className="tiempo" onClick={() => (enEntreno ? irAPendiente() : ir('entreno', d.sesionId))}><BedDouble /><span><b>{fin ? 'A por la siguiente' : reloj(Math.ceil(queda / 1000 - 0.25))}</b><small>{fin ? `Terminó hace ${reloj(-queda / 1000)}` : pausa ? 'En pausa' : 'Descanso'}</small></span></button>
     {!fin && <><button aria-label="Quitar 15 segundos" onClick={() => ajustarDescanso(-15)}>−15</button><button aria-label="Añadir 15 segundos" onClick={() => ajustarDescanso(15)}>+15</button><button aria-label={pausa ? 'Reanudar descanso' : 'Pausar descanso'} onClick={pausarDescanso}>{pausa ? <Play /> : <Pause />}</button></>}
     <button aria-label={fin ? 'Cerrar aviso de descanso' : 'Saltar descanso'} onClick={saltarDescanso}>{fin ? <X /> : <SkipForward />}</button>
   </div>

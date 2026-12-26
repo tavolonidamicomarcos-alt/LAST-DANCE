@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Almacen } from '@/lib/zancada/almacen-cliente.mjs'
 
 // ---------- Almacén único de la pestaña ----------
@@ -91,7 +91,7 @@ export function editarFicha(tipo, id, cambio, mensaje) {
 }
 
 // ---------- Rutas en el fragmento (#/…): el botón «atrás» del móvil funciona ----------
-const oirRuta = (f) => { window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }
+const oirRuta = (f) => { const g = () => { anotar(); f() }; window.addEventListener('hashchange', g); return () => window.removeEventListener('hashchange', g) }
 export const useRuta = () => {
   const h = useSyncExternalStore(oirRuta, () => window.location.hash, () => '')
   const p = h.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
@@ -100,10 +100,23 @@ export const useRuta = () => {
 export const enlace = (...p) => '#/' + p.map(encodeURIComponent).join('/')
 // Cada entrada del historial recuerda su profundidad: «Volver» nunca saca al usuario de la aplicación.
 let profundidad = 0
+// Lo que se estaba viendo en cada entrada (posición, filtros, búsqueda): al volver atrás sigue como estaba.
+const recuerdos = new Map()
+const recuerdo = () => { if (!recuerdos.has(profundidad)) recuerdos.set(profundidad, {}); return recuerdos.get(profundidad) }
 const anotar = () => {
   const z = window.history.state?.z
-  if (z === undefined) window.history.replaceState({ ...window.history.state, z: ++profundidad }, '')
-  else profundidad = z
+  if (z === undefined) {
+    window.history.replaceState({ ...window.history.state, z: ++profundidad }, '')
+    for (const k of recuerdos.keys()) if (k >= profundidad) recuerdos.delete(k)
+  } else profundidad = z
+}
+export const guardarAltura = () => { recuerdo().altura = window.scrollY }
+export const alturaGuardada = () => recuerdo().altura ?? 0
+/** Como useState, pero al volver atrás a esta pantalla conserva el valor. */
+export function useRecuerdo(clave, inicial) {
+  const [v, poner] = useState(() => recuerdo()[clave] ?? inicial)
+  useEffect(() => { recuerdo()[clave] = v })
+  return [v, poner]
 }
 export function vigilarRuta() {
   window.history.replaceState({ ...window.history.state, z: window.history.state?.z ?? 0 }, '')
@@ -112,8 +125,17 @@ export function vigilarRuta() {
   return () => window.removeEventListener('hashchange', anotar)
 }
 export const ir = (...p) => { window.location.hash = enlace(...p) }
-export const cambiarRuta = (...p) => { window.history.replaceState(window.history.state, '', enlace(...p)); window.dispatchEvent(new HashChangeEvent('hashchange')) }
+export const cambiarRuta = (...p) => { recuerdo().altura = 0; window.history.replaceState(window.history.state, '', enlace(...p)); window.dispatchEvent(new HashChangeEvent('hashchange')) }
 export const volver = (...alternativa) => { if (window.history.state?.z > 0) window.history.back(); else cambiarRuta(...alternativa) }
+
+// ---------- Tamaño del texto: es de cada aparato, no se sincroniza ----------
+const K_TEXTO = 'zancada-texto'
+export const TAMANOS = [['1', 'Normal'], ['1.125', 'Grande'], ['1.25', 'Muy grande']]
+export const leerTamano = () => { const t = String(leerLocal(K_TEXTO) ?? ''); return TAMANOS.some(([v]) => v === t) ? t : '1' }
+export const aplicarTamano = (t = leerTamano()) => { document.documentElement.style.fontSize = t === '1' ? '' : t * 100 + '%' }
+export const ponerTamano = (t) => { escribirLocal(K_TEXTO, t); aplicarTamano(t) }
+/** Desplaza con suavidad, salvo si la persona ha pedido reducir el movimiento. */
+export const suave = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
 
 // ---------- Reloj y borradores ----------
 const latidos = new Map()
